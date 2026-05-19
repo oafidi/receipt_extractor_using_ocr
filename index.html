@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receipt AI | Extracteur de Reçus</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-white text-black font-sans antialiased selection:bg-black selection:text-white">
+
+    <!-- Navbar -->
+    <nav class="border-b border-black py-4 px-8 flex justify-between items-center sticky top-0 bg-white z-50">
+        <div class="text-2xl font-black tracking-tighter uppercase">Receipt.AI</div>
+        <a href="#app" class="text-sm font-bold border-2 border-black px-4 py-2 hover:bg-black hover:text-white transition-colors duration-300">
+            Essayer l'outil
+        </a>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="max-w-6xl mx-auto px-8 py-24 flex flex-col items-center text-center">
+        <h1 class="text-6xl md:text-8xl font-black tracking-tight leading-none mb-6">
+            L'INTELLIGENCE <br/> <span class="text-transparent text-stroke bg-clip-text bg-gradient-to-r from-black to-gray-700">FINANCIÈRE</span>
+        </h1>
+        <p class="text-xl max-w-2xl text-gray-600 mb-10">
+            Transformez vos reçus papier en données structurées en quelques secondes. 
+        </p>
+        <div class="flex gap-4">
+            <a href="#app" class="bg-black text-white font-bold px-8 py-4 text-lg hover:bg-gray-800 transition-colors">
+                Démarrer l'extraction
+            </a>
+            <a href="#features" class="border-2 border-black font-bold px-8 py-4 text-lg hover:bg-gray-100 transition-colors">
+                En savoir plus
+            </a>
+        </div>
+    </header>
+
+
+    <!-- App Section -->
+    <section id="app" class="py-24 max-w-6xl mx-auto px-8">
+        <div class="flex flex-col lg:flex-row gap-12">
+            
+            <!-- Colonne de Gauche : Upload -->
+            <div class="w-full lg:w-1/3 flex flex-col">
+                <h2 class="text-4xl font-black mb-6">Analyser un reçu</h2>
+                
+                <form id="uploadForm" class="flex flex-col gap-6">
+                    <label class="border-2 border-dashed border-black p-10 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition-colors group">
+                        <svg class="w-12 h-12 mb-4 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <span class="font-bold text-center">Cliquez pour ajouter une image</span>
+                        <span class="text-sm text-gray-500 mt-2">PNG, JPG, JPEG</span>
+                        <input type="file" id="imageInput" accept="image/*" class="hidden" required>
+                    </label>
+
+                    <div id="imagePreviewContainer" class="hidden border border-black p-2">
+                        <img id="imagePreview" src="" alt="Aperçu" class="w-full h-auto object-cover max-h-64">
+                    </div>
+
+                    <button type="submit" id="submitBtn" class="bg-black text-white font-bold py-4 text-lg hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed w-full">
+                        Extraire les données
+                    </button>
+                </form>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden mt-6 text-center animate-pulse">
+                    <p class="font-bold text-lg">Analyse en cours par l'IA...</p>
+                    <p class="text-sm text-gray-500">Veuillez patienter quelques secondes.</p>
+                </div>
+                
+                <!-- Error State -->
+                <div id="errorState" class="hidden mt-6 bg-black text-white p-4 text-sm font-bold"></div>
+            </div>
+
+            <!-- Colonne de Droite : Résultats -->
+            <div class="w-full lg:w-2/3 border-2 border-black flex flex-col min-h-[500px] relative bg-gray-50">
+                <div class="border-b-2 border-black p-4 bg-white flex justify-between items-center">
+                    <h3 class="font-black text-xl">Résultat Structuré</h3>
+                    <!-- Nouveau bouton de téléchargement (caché par défaut) -->
+                    <button id="downloadBtn" class="hidden text-sm font-bold px-4 py-2 bg-black text-white hover:bg-gray-800 transition-colors flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Sauvegarder JSON
+                    </button>
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyResult" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 mt-16">
+                    <svg class="w-16 h-16 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <p>Le résultat s'affichera ici.</p>
+                </div>
+
+                <!-- Data Display -->
+                <div id="dataResult" class="hidden flex-col h-full overflow-hidden">
+                    
+                    <!-- Table View uniquement -->
+                    <div class="overflow-x-auto p-4 flex-grow bg-white">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="border-b-2 border-black">
+                                    <th class="py-2 font-bold uppercase text-sm">Article</th>
+                                    <th class="py-2 font-bold uppercase text-sm text-center">Qté</th>
+                                    <th class="py-2 font-bold uppercase text-sm text-right">Prix Unité</th>
+                                    <th class="py-2 font-bold uppercase text-sm text-right">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <!-- Les lignes seront injectées ici par JS -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t-2 border-black font-black text-lg bg-gray-50">
+                                    <td colspan="3" class="py-4 px-2">TOTAL FACTURE</td>
+                                    <td class="py-4 px-2 text-right" id="grandTotal">0.00</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="border-t-4 border-black py-8 text-center text-sm font-bold uppercase tracking-widest mt-12">
+        <p>&copy; 2024 Receipt Vision API. Tous droits réservés.</p>
+    </footer>
+
+    <!-- Logic JS -->
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadForm = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingState = document.getElementById('loadingState');
+        const errorState = document.getElementById('errorState');
+        
+        const emptyResult = document.getElementById('emptyResult');
+        const dataResult = document.getElementById('dataResult');
+        const tableBody = document.getElementById('tableBody');
+        const grandTotal = document.getElementById('grandTotal');
+        const downloadBtn = document.getElementById('downloadBtn');
+
+        let currentData = null; // Stocker les données pour le téléchargement
+
+        // Prévisualisation de l'image
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    imagePreview.src = e.target.result;
+                    imagePreviewContainer.classList.remove('hidden');
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Fonction de téléchargement du JSON
+        downloadBtn.addEventListener('click', function() {
+            if (!currentData) return;
+            
+            // Création du blob JSON
+            const dataStr = JSON.stringify(currentData, null, 4);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            // Création d'un lien temporaire pour forcer le téléchargement
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `recu_${new Date().getTime()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        // Soumission du formulaire à FastAPI
+        uploadForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const file = imageInput.files[0];
+            if (!file) return;
+
+            // Préparation de l'UI
+            submitBtn.disabled = true;
+            loadingState.classList.remove('hidden');
+            errorState.classList.add('hidden');
+            emptyResult.classList.remove('hidden');
+            dataResult.classList.add('hidden');
+            downloadBtn.classList.add('hidden');
+            currentData = null;
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                // Assurez-vous que le port correspond à celui de votre backend FastAPI (souvent 8000)
+                const response = await fetch('http://127.0.0.1:8000/extract-receipt', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.detail || 'Erreur lors de la communication avec le serveur.');
+                }
+
+                const data = await response.json();
+                currentData = data; // On sauvegarde les données pour le bouton de téléchargement
+                
+                // Remplir le tableau
+                tableBody.innerHTML = '';
+                
+                if (data.items && Array.isArray(data.items)) {
+                    data.items.forEach(item => {
+                        const tr = document.createElement('tr');
+                        tr.className = "border-b border-gray-200 hover:bg-gray-100";
+                        tr.innerHTML = `
+                            <td class="py-3 px-2 font-medium">${item.item}</td>
+                            <td class="py-3 px-2 text-center">${item.quantity}</td>
+                            <td class="py-3 px-2 text-right">${(item.unit_price || 0).toFixed(2)}</td>
+                            <td class="py-3 px-2 text-right font-bold">${(item.total_price || 0).toFixed(2)}</td>
+                        `;
+                        tableBody.appendChild(tr);
+                    });
+                }
+
+                if (data.receipt_total !== undefined) {
+                    grandTotal.textContent = data.receipt_total.toFixed(2);
+                } else {
+                    grandTotal.textContent = "0.00";
+                }
+
+                // Afficher les résultats et le bouton de téléchargement
+                emptyResult.classList.add('hidden');
+                dataResult.classList.remove('hidden');
+                dataResult.classList.add('flex');
+                downloadBtn.classList.remove('hidden');
+
+            } catch (error) {
+                errorState.textContent = 'Erreur : ' + error.message;
+                errorState.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                loadingState.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
